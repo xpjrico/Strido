@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Strido">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#dcd8d0">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400..900;1,400..900&display=swap">
+<title>Strido</title>
+<style>
+:root{--bg:#dcd8d0;--card:#e3dfd8;--fg:#2c211b;--mute:#6b6059;--hi:#2c211b;--ink:#f1ede6;--line:#aaa39a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px "Source Serif 4",Georgia,"Times New Roman",serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 90px)}
+main{max-width:460px;margin:auto}
+h1{font-style:italic;font-weight:700;font-size:38px;margin:0 0 14px;color:var(--hi)}
+h2{font-size:18px;margin:22px 0 10px}
+button,.btn{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:14px;background:var(--card);color:var(--fg);cursor:pointer;text-align:center}
+.go{background:var(--hi);color:var(--ink);width:100%;font-size:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;margin-bottom:10px}
+.big{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.grid .card{margin:0;font-size:24px;font-weight:800}
+small{display:block;color:var(--mute);font-style:italic;font-size:14px;font-weight:500}
+canvas{width:100%;border-radius:18px;display:block;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:10px}.row>*{flex:1;min-width:0}
+input{font:inherit;width:100%;padding:13px;border-radius:14px;border:1px solid var(--mute);background:transparent;color:var(--fg)}
+.done{background:var(--hi);color:var(--ink)}
+.dots{display:flex;justify-content:space-between;margin-top:12px;text-align:center;font-size:12px;color:var(--mute)}
+.dots i{display:block;width:14px;height:14px;border-radius:50%;border:2px solid var(--mute);margin:0 auto 4px}.dots i.on{background:var(--hi);border-color:var(--hi)}
+nav{position:fixed;inset:auto 0 0;display:flex;gap:8px;background:var(--bg);padding:10px 16px calc(env(safe-area-inset-bottom) + 10px)}
+nav button{flex:1}nav button[aria-current=true]{background:var(--hi);color:var(--ink)}
+.top,.line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top h1{margin:0}#tools{display:flex;align-items:center;gap:8px}#tools button{padding:0 16px;height:46px;background:var(--hi);color:var(--ink)}
+.arrow{background:none;border:0;padding:6px 10px;font-size:22px}
+#weekday{letter-spacing:.3em}#date{font-size:clamp(28px,9vw,40px);margin:4px 0}
+.bar{margin:6px 0 16px}progress{flex:1;height:10px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:#0002}
+progress::-webkit-progress-bar{background:#0002}progress::-webkit-progress-value{background:var(--hi)}progress::-moz-progress-bar{background:var(--hi)}
+select{font:inherit;padding:12px;border-radius:14px;border:1px solid var(--mute);background:var(--card);color:var(--fg)}
+#add input{margin-bottom:10px}#add .row:last-child{margin:0}
+.habit.open{border-style:dashed}.head{display:flex;align-items:center;gap:12px}.head .who{flex:1;min-width:0;overflow-wrap:anywhere}.head b{font-size:23px}
+.ic{font-size:24px;background:#0001;border-radius:14px;width:50px;height:50px;display:grid;place-items:center}
+.head button{width:54px;height:54px;padding:0;font-size:22px}
+.dots button{background:none;border:0;padding:0 4px;font:inherit;color:inherit;font-weight:400}
+.dots i.sel{outline:2px solid var(--hi);outline-offset:3px}.dots i.mend{background:repeating-linear-gradient(45deg,var(--hi) 0 3px,transparent 3px 6px);border-color:var(--hi)}
+.foot{display:flex;justify-content:space-between;align-items:end;margin-top:12px}.seg{display:flex;gap:4px}.seg s{width:12px;height:6px;border-radius:3px;background:#0002}.seg s.on{background:var(--hi)}
+.foot strong{font-size:30px}.tools{display:flex;gap:8px;margin-top:12px}.tools button{flex:1;padding:10px}
+#note{color:var(--mute);font-style:italic;margin:0 0 8px}#note:empty{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><h1>strido</h1><div id="tools"><span id="mends"></span><button id="edit">edit</button><button id="new" aria-label="Add habit">+</button></div></header>
+
+<section id="run" hidden>
+  <div class="card"><div class="big" id="dist">0.00</div><small style="text-align:center">kilometres</small></div>
+  <div class="grid">
+    <div class="card"><small>Time</small><span id="time">0:00</span></div>
+    <div class="card"><small>Pace /km</small><span id="pace">--</span></div>
+    <div class="card"><small>Elevation gain</small><span id="gain">0 m</span></div>
+    <div class="card"><small>Max elevation</small><span id="max">--</span></div>
+  </div>
+  <p id="msg" role="status" style="color:var(--mute)">Keep this screen open while you run.</p>
+  <button class="go" id="start">Start run</button>
+  <label class="btn" style="display:block;margin-top:10px">Import run from watch (GPX)<input id="gpx" type="file" accept=".gpx,application/gpx+xml,text/xml" hidden></label>
+  <h2>Past runs</h2>
+  <div id="history"></div>
+  <button id="sample" style="width:100%">Preview a sample run card</button>
+</section>
+
+<section id="share" hidden>
+  <canvas id="cv" width="1080" height="1920"></canvas>
+  <div class="row"><input id="caption" value="morning jog." aria-label="Caption"></div>
+  <div class="row">
+    <label class="btn">Add photo<input id="photo" type="file" accept="image/*" hidden></label>
+    <button class="go" id="save">Share card</button>
+  </div>
+  <button id="back" style="width:100%">Back</button>
+</section>
+
+<section id="habits">
+  <div class="line"><div><button class="arrow" id="prev" aria-label="Previous day">‹</button><span id="weekday"></span><button class="arrow" id="next" aria-label="Next day">›</button></div><i id="showing"></i></div>
+  <div class="line"><h2 id="date"></h2><div><i id="kept"></i> <button class="arrow" id="shareDay" aria-label="Share this day">⇪</button></div></div>
+  <div class="line bar"><progress id="prog" max="100" value="0"></progress><b id="pct"></b></div>
+  <form id="add" class="card" hidden>
+    <input id="name" placeholder="Habit, e.g. reading" required maxlength="30" aria-label="Habit name">
+    <input id="goal" placeholder="Goal, e.g. 20 pages" maxlength="30" aria-label="Goal">
+    <div class="row"><select id="icon" aria-label="Icon"><option value="📖">📖 Reading</option><option value="🏋">🏋 Gym</option><option value="🛏">🛏 Sleep</option><option value="🏃">🏃 Run</option><option value="💧">💧 Water</option><option value="⭐">⭐ Other</option></select>
+    <select id="times" aria-label="How often"><option value="7">Every day</option><option value="1">1× a week</option><option value="2">2× a week</option><option value="3">3× a week</option><option value="4">4× a week</option><option value="5">5× a week</option><option value="6">6× a week</option></select></div>
+    <div class="row"><button type="button" id="cancel">Cancel</button><button class="go">Save</button></div>
+  </form>
+  <p id="note" role="status"></p>
+  <div id="list"></div>
+</section>
+</main>
+<nav><button data-v="habits" aria-current="true">Today</button><button data-v="run">Run</button></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{$('msg').textContent='Could not save on this device.'}};
+let runs=load('strido.runs',[]), habits=load('strido.habits',[
+  {name:'reading',goal:'20 pages',icon:'📖',times:7,days:[]},{name:'gym',icon:'🏋',times:4,days:[]},
+  {name:'sleep',goal:'7 hours',icon:'🛏',times:7,days:[]},{name:'run',icon:'🏃',times:3,days:[]}]);
+habits=habits.map(h=>({goal:'',icon:'⭐',times:7,mended:{},...h}));
+let run=null,watch=null,tick=null,shown=null,bg=null,lock=null;
+
+function metres(a,b){const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2),y=Math.sin((b.lon-a.lon)*r/2);
+  return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a.lat*r)*Math.cos(b.lat*r)*y*y))}
+const clock=s=>{s=Math.round(s);const h=s/3600|0,m=s%3600/60|0,t=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${t}`:`${m}:${t}`};
+const pace=(m,s)=>m>20?clock(s/(m/1000)):'--';
+
+function stats(){
+  const s=(Date.now()-run.start)/1000;
+  $('dist').textContent=(run.m/1000).toFixed(2);$('time').textContent=clock(s);$('pace').textContent=pace(run.m,s);
+  $('gain').textContent=Math.round(run.gain)+' m';$('max').textContent=run.max==null?'--':Math.round(run.max)+' m';
+}
+function point(p){
+  const c=p.coords;
+  if(c.accuracy>30){$('msg').textContent='Waiting for a better GPS signal…';return}
+  $('msg').textContent='Tracking. Keep this screen open.';
+  const pt={lat:c.latitude,lon:c.longitude,t:p.timestamp},last=run.pts.at(-1);
+  if(last){
+    const d=metres(last,pt),dt=(pt.t-last.t)/1000;
+    if(d<4)return;                       // GPS jitter while standing
+    if(dt>0&&d/dt<12&&dt<30)run.m+=d;    // skip jumps and gaps
+  }
+  run.pts.push(pt);
+  if(c.altitude!=null){
+    run.max=run.max==null?c.altitude:Math.max(run.max,c.altitude);
+    if(run.ref==null)run.ref=c.altitude;
+    if(c.altitude-run.ref>=3){run.gain+=c.altitude-run.ref;run.ref=c.altitude}
+    else if(c.altitude<run.ref)run.ref=c.altitude;
+  }
+}
+async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(run&&!document.hidden)wake()});
+
+$('start').onclick=()=>{
+  if(run)return stop();
+  if(!navigator.geolocation){$('msg').textContent='This browser has no GPS access.';return}
+  run={start:Date.now(),m:0,gain:0,max:null,ref:null,pts:[]};
+  $('start').textContent='Finish run';$('msg').textContent='Finding GPS…';wake();
+  watch=navigator.geolocation.watchPosition(point,e=>{
+    $('msg').textContent=e.code===1?'Location is blocked. Allow it for this site in your phone settings, then start again.':'No GPS signal yet. Step outside.';
+    if(e.code===1)stop();
+  },{enableHighAccuracy:true,maximumAge:0});
+  tick=setInterval(stats,1000);stats();
+};
+function stop(){
+  navigator.geolocation.clearWatch(watch);clearInterval(tick);lock?.release().catch(()=>{});
+  const r=run;run=null;$('start').textContent='Start run';
+  if(r.m<20){if(!$('msg').textContent.startsWith('Location'))$('msg').textContent='Run too short to save.';return}
+  const saved={date:r.start,m:r.m,s:(Date.now()-r.start)/1000,gain:r.gain,max:r.max,pts:r.pts.map(p=>({lat:p.lat,lon:p.lon}))};
+  runs.unshift(saved);keep('strido.runs',runs);
+  const ran=key(new Date(r.start));habits.forEach(h=>{if(h.icon==='🏃'&&!h.days.includes(ran))h.days.push(ran)});keep('strido.habits',habits);history_();open_(saved);
+}
+function history_(){
+  $('history').replaceChildren(...runs.map(r=>{
+    const b=document.createElement('button');b.className='card';b.style.width='100%';
+    b.textContent=`${new Date(r.date).toLocaleDateString()} · ${(r.m/1000).toFixed(2)} km · ${clock(r.s)}`;
+    b.onclick=()=>open_(r);return b}));
+  if(!runs.length)$('history').innerHTML='<div class="card"><small>Your finished runs will appear here.</small></div>';
+}
+
+function view(v){for(const s of ['run','share','habits'])$(s).hidden=s!==v;$('tools').hidden=v!=='habits';
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===(v==='share'?'run':v)));scrollTo(0,0)}
+function open_(r){shown=r;view('share');draw()}
+function draw(){
+  const c=$('cv'),x=c.getContext('2d'),W=1080,H=1920,r=shown;
+  if(bg){const k=Math.max(W/bg.width,H/bg.height);x.drawImage(bg,(W-bg.width*k)/2,(H-bg.height*k)/2,bg.width*k,bg.height*k);x.fillStyle='#0003';x.fillRect(0,0,W,H)}
+  else{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6b5a4e');g.addColorStop(1,'#2c211b');x.fillStyle=g;x.fillRect(0,0,W,H)}
+  x.textAlign='center';x.fillStyle='#fff';x.shadowColor='#0009';x.shadowBlur=14;
+  const text=(t,y,size,w=700)=>{x.font=`${w} ${size}px "Source Serif 4",Georgia,serif`;x.fillText(t,540,y,1000)};
+  text('STRIDO',230,80,900);
+  [['Distance',(r.m/1000).toFixed(2)+' km'],['Pace',pace(r.m,r.s)+' /km'],['Time',clock(r.s)],['Elev gain',Math.round(r.gain)+' m'],['Max elev',r.max==null?'--':Math.round(r.max).toLocaleString()+' m']]
+    .forEach(([l,v],i)=>{text(l,340+i*170,36,500);text(v,410+i*170,66)});
+  // route, scaled to fit with true proportions
+  const k=Math.cos(r.pts[0].lat*Math.PI/180),P=r.pts.map(p=>[p.lon*k,-p.lat]);
+  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
+  const w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,s=Math.min(620/(w||1e-9),520/(h||1e-9));
+  x.beginPath();P.forEach((p,i)=>x[i?'lineTo':'moveTo'](540+(p[0]-x0-w/2)*s,1450+(p[1]-y0-h/2)*s));
+  x.strokeStyle='#ff5a14';x.lineWidth=14;x.lineJoin=x.lineCap='round';x.stroke();
+  if(r.hr)text('Avg heart rate '+r.hr+' bpm',1130,40,600);
+  text($('caption').value,1810,76,800);
+  if(r.sample)text('SAMPLE RUN',130,34);
+  x.shadowBlur=0;
+}
+$('caption').oninput=draw;
+$('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{bg=i;draw()};i.src=URL.createObjectURL(f)};
+$('back').onclick=()=>view('run');
+$('save').onclick=()=>$('cv').toBlob(async b=>{
+  const f=new File([b],'strido-run.png',{type:'image/png'});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();
+});
+$('sample').onclick=()=>{
+  const route=[[0,0],[2,0],[2,2],[4,2],[4,4],[6,4],[6,6],[4,6],[4,4],[2,4],[2,2],[0,2],[0,0]];
+  open_({sample:true,m:3170,s:966,gain:13,max:1700,pts:route.map(([a,b])=>({lon:36.8+a/1000,lat:-1.29+b/1000}))});
+};
+
+// watch import
+function readGpx(xml){
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  const pts=[...doc.getElementsByTagName('trkpt')].map(n=>{
+    const get=t=>[...n.getElementsByTagName('*')].find(e=>e.localName===t)?.textContent;
+    return {lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),t:Date.parse(get('time')),ele:get('ele')==null?null:+get('ele'),hr:+get('hr')||0,
+      seg:n.parentNode}});
+  if(pts.length<2||pts.some(p=>!isFinite(p.lat+p.lon+p.t)))return null;
+  let m=0,sec=0,gain=0,ref=null,max=null;
+  pts.forEach((p,i)=>{
+    const q=pts[i-1];
+    if(q&&q.seg===p.seg){m+=metres(q,p);sec+=(p.t-q.t)/1000}   // pauses between segments don't count
+    if(p.ele!=null){max=max==null?p.ele:Math.max(max,p.ele);
+      if(ref==null||p.ele<ref)ref=p.ele;else if(p.ele-ref>=3){gain+=p.ele-ref;ref=p.ele}}
+  });
+  const hr=pts.filter(p=>p.hr);
+  return {date:pts[0].t,m,s:sec,gain,max,hr:hr.length?Math.round(hr.reduce((a,p)=>a+p.hr,0)/hr.length):null,pts:pts.map(p=>({lat:p.lat,lon:p.lon}))};
+}
+$('gpx').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const run_=readGpx(await f.text());
+  if(!run_||run_.m<20){$('msg').textContent='Could not read a run from that file. Choose a GPX file with a timed route.';return}
+  if(runs.some(x=>Math.abs(x.date-run_.date)<60000)){$('msg').textContent='That run is already in Strido.';return}
+  runs.unshift(run_);runs.sort((a,b)=>b.date-a.date);keep('strido.runs',runs);
+  const ran=key(new Date(run_.date));habits.forEach(h=>{if(h.icon==='🏃'&&!h.days.includes(ran))h.days.push(ran)});keep('strido.habits',habits);
+  history_();drawHabits();open_(run_);
+};
+
+// habits
+const key=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const add=(d,n)=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()+n);return x};
+const monday=d=>add(d,-((d.getDay()+6)%7));
+const week=d=>[...Array(7)].map((_,i)=>add(monday(d),i));
+const has=(h,d)=>h.days.includes(key(d))||key(d) in h.mended;
+const month=()=>{const d=new Date();return d.getFullYear()+'-'+d.getMonth()};
+const mendsLeft=()=>3-habits.reduce((n,h)=>n+Object.values(h.mended).filter(m=>m===month()).length,0);
+const inWeek=(h,d)=>week(d).filter(x=>has(h,x)).length;
+function run_of(test,d,step){let n=0;if(!test(d))d=add(d,-step);while(test(d)){n++;d=add(d,-step)}return n}
+const streak=(h,d)=>h.times<7?run_of(x=>inWeek(h,x)>=h.times,d,7):run_of(x=>has(h,x),d,1);
+let offset=0,editing=false,editIndex=null,summary='';
+const day=()=>add(new Date(),offset);
+
+function drawHabits(){
+  const d=day(),n=d.getDate(),suf=[11,12,13].includes(n)?'th':['th','st','nd','rd'][n%10]||'th';
+  const done=habits.filter(h=>has(h,d)).length,pct=habits.length?Math.round(done/habits.length*100):0;
+  const up=run_of(x=>habits.some(h=>has(h,x)),d,1);
+  $('weekday').textContent=d.toLocaleDateString('en',{weekday:'long'}).toLowerCase();
+  $('date').textContent=d.toLocaleDateString('en',{month:'long'}).toLowerCase()+' '+n+suf;
+  $('showing').textContent=`showing up · ${up} day${up===1?'':'s'}`;
+  $('kept').textContent=`${done} of ${habits.length} kept`;$('prog').value=pct;$('pct').textContent=pct+'%';
+  $('mends').textContent=`mends · ${mendsLeft()}`;$('next').disabled=offset===0;$('edit').textContent=editing?'done':'edit';
+  summary=`strido, ${$('date').textContent}: ${done} of ${habits.length} kept (${pct}%). Showing up ${up} day(s).`;
+  $('list').replaceChildren(...habits.map((h,i)=>{
+    const el=document.createElement('div'),on=has(h,d),weekly=h.times<7,w=inWeek(h,d),st=streak(h,d),total=weekly?h.times:7,filled=Math.min(w,total);
+    el.className='card habit'+(on?'':' open');
+    el.innerHTML=`<div class="head"><span class="ic"></span><div class="who"><b></b><small></small></div><button class="tickb ${on?'done':''}" aria-label="${on?'Undo':'Mark done'}">${on?'✓':'+'}</button></div>
+    <div class="dots">${week(d).map((x,j)=>`<button data-o="${Math.round((x-add(new Date(),0))/864e5)}" ${x>add(new Date(),0)?'disabled':''} aria-label="${x.toDateString()}"><i class="${h.days.includes(key(x))?'on':key(x) in h.mended?'mend':''} ${key(x)===key(d)?'sel':''}"></i>${'mtwtfss'[j]}</button>`).join('')}</div>
+    <div class="foot"><div><div class="seg">${[...Array(total)].map((_,j)=>`<s class="${j<filled?'on':''}"></s>`).join('')}</div><small>${filled} of ${total} this week</small></div><div><strong>${st}</strong> ${weekly?'week':'day'}${st===1?'':'s'}</div></div>
+    ${editing?'<div class="tools"><button class="chg">Change</button><button class="del">Delete</button></div>':''}`;
+    el.querySelector('.ic').textContent=h.icon;el.querySelector('b').textContent=h.name;
+    el.querySelector('.who small').textContent=h.goal||(weekly?`${h.times}× a week`:'every day');
+    el.querySelector('.tickb').onclick=()=>toggle(h,d);
+    el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{offset=+b.dataset.o;$('note').textContent='';drawHabits()});
+    if(editing){
+      el.querySelector('.chg').onclick=()=>form(i);
+      const del=el.querySelector('.del');del.onclick=()=>{if(del.textContent==='Delete'){del.textContent='Tap again to delete';return}habits.splice(i,1);saveHabits()};
+    }
+    return el}));
+}
+// today is free to tick; filling a missed past day costs one of 3 monthly mends
+function toggle(h,d){
+  const k=key(d);$('note').textContent='';
+  if(offset===0){h.days.includes(k)?h.days=h.days.filter(x=>x!==k):h.days.push(k)}
+  else if(k in h.mended)delete h.mended[k];
+  else if(h.days.includes(k))$('note').textContent='That day is already kept.';
+  else if(mendsLeft()>0){h.mended[k]=month();$('note').textContent='Used 1 mend. Tap again to take it back.'}
+  else $('note').textContent='No mends left this month.';
+  saveHabits();
+}
+function saveHabits(){keep('strido.habits',habits);drawHabits()}
+function form(i){
+  editIndex=i;const h=habits[i]||{name:'',goal:'',icon:'⭐',times:7};
+  for(const f of ['name','goal','icon','times'])$(f).value=h[f];
+  $('add').hidden=false;$('add').scrollIntoView({block:'center'});
+}
+$('new').onclick=()=>form(null);$('cancel').onclick=()=>$('add').hidden=true;
+$('edit').onclick=()=>{editing=!editing;drawHabits()};
+$('prev').onclick=()=>{offset--;$('note').textContent='';drawHabits()};
+$('next').onclick=()=>{offset++;$('note').textContent='';drawHabits()};
+$('shareDay').onclick=async()=>{
+  if(navigator.share){try{await navigator.share({text:summary})}catch{}return}
+  try{await navigator.clipboard.writeText(summary);$('note').textContent='Copied your day.'}catch{$('note').textContent=summary}
+};
+$('add').onsubmit=e=>{e.preventDefault();const name=$('name').value.trim();if(!name)return;
+  const v={name,goal:$('goal').value.trim(),icon:$('icon').value,times:+$('times').value};
+  editIndex==null?habits.push({...v,days:[],mended:{}}):Object.assign(habits[editIndex],v);
+  $('add').hidden=true;saveHabits()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view(b.dataset.v);drawHabits()});
+history_();drawHabits();
+document.fonts.ready.then(()=>{if(shown)draw()});
+</script>
+</body>
+</html>
